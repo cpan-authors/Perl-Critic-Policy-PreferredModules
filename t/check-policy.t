@@ -1092,6 +1092,58 @@ EOS
         my $code = <<'EOS';
 package My::Package;
 
+my $x = CORE::rand();
+sleep 1;
+
+1;
+EOS
+
+        my @violations = $builtin_critic->critique( \$code );
+        is scalar @violations => 2, "a call through CORE:: is a call of the builtin";
+
+        is(
+            [ map { $_->description } @violations ],
+            [
+                'Prefer using Crypt::PRNG::rand over the builtin rand',
+                'Prefer using Time::HiRes::sleep over the builtin sleep',
+            ],
+            'and is described as the builtin'
+        );
+    }
+
+    {
+        my $code = <<'EOS';
+package My::Package;
+
+use Crypt::PRNG qw{ rand };
+
+my $x = CORE::rand();
+
+1;
+EOS
+
+        my @violations = $builtin_critic->critique( \$code );
+        is scalar @violations => 1, "importing the preferred implementation does not clear a call through CORE::, which is still the builtin";
+    }
+
+    {
+        my $code = <<'EOS';
+package My::Package;
+
+my $x = $prng->CORE::rand();
+my %h = ( 'CORE::rand' => 1 );
+
+1;
+EOS
+
+        my @violations = $builtin_critic->critique( \$code );
+        is scalar @violations => 0, "a method or a hash key spelled with CORE:: is not a builtin call";
+    }
+
+    {
+        my $code = <<'EOS';
+package My::Package;
+
 sub roll {
     return rand();
 }

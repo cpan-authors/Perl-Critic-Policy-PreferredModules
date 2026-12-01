@@ -641,7 +641,9 @@ sub _build_violation {
 sub _violates_builtin {
     my ( $self, $elem ) = @_;
 
+    # CORE::open is the builtin open, whatever the document imports.
     my $function = $elem->content;
+    my $via_core = $function =~ s/\ACORE:://;
 
     return () unless my $setup = $self->{_cfg_preferred_builtins}->{$function};
     return () unless is_function_call($elem);
@@ -652,7 +654,7 @@ sub _violates_builtin {
     if ( my $prefer = $setup->{prefer} ) {
 
         # already calling the preferred implementation
-        return () if $self->_provides_function( $elem, $prefer, $function );
+        return () if !$via_core && $self->_provides_function( $elem, $prefer, $function );
 
         $desc = "Prefer using ${prefer}::${function} over the builtin $function";
 
@@ -847,7 +849,9 @@ Use an empty import list, e.g. C<use Crypt::PRNG ()> if you want to be fully
 sure you never call the builtin.
 Fully qualified calls such as C<Crypt::PRNG::rand()> never
 match a C<[perl/rand]> section to begin with, since the section only applies to
-unqualified calls.
+unqualified calls.  The one qualified name it does apply to is C<CORE::>:
+C<CORE::rand()> is the builtin whatever the document imports, so it is always
+reported.
 
 =head3 A bare C<use> is checked against the module's exports
 
