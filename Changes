@@ -2,6 +2,9 @@ Revision history for Perl-Critic-Policy-PreferredModules
 
 {{$NEXT}}
 
+- report a builtin called through CORE::, such as CORE::open(), which a
+  [perl/<function>] section missed, even when the preferred module is imported
+
 0.005     2026-08-12 15:14:44-06:00 America/Denver
 
 - add a 'severity' key to override the policy severity for a single module
